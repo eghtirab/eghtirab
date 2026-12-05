@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ar" dir="rtl" data-theme="night">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>اغتراب | كلامٌ مَنثورٌ وشِعرٌ مَرصوفٌ ومَوعِظةٌ بالِغةٌ ورسالةٌ بَليغة</title>
+<meta name="description" content="اغتراب: مكتبة أدبية عربية. كلامٌ مَنثورٌ وشِعرٌ مَرصوفٌ ومَوعِظةٌ بالِغةٌ ورسالةٌ بَليغة.">
+<meta property="og:title" content="اغتراب"><meta property="og:description" content="كلامٌ مَنثورٌ وشِعرٌ مَرصوفٌ ومَوعِظةٌ بالِغةٌ ورسالةٌ بَليغة"><meta property="og:image" content="og.jpg"><meta property="og:locale" content="ar_AR">
+<meta name="theme-color" content="#081C2B">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons-icon-192.png"><link rel="apple-touch-icon" href="icons-apple-touch-icon.png">
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="base.css"><link rel="stylesheet" href="app.css">
+</head>
+<body>
+<a class="skip" href="#/" id="skip">تخطَّ إلى المحتوى</a>
+<header class="nav top" id="nav">
+  <a class="brand" href="#/" aria-label="اغتراب - الرئيسية"><img src="logo.jpg" alt="" width="40" height="40"><span class="brand-name">اغتراب</span></a>
+  <nav class="menu" id="menu" aria-label="القائمة الرئيسية">
+    <a href="#/" data-r="home">الرئيسية</a><a href="#/library" data-r="library">المكتبة</a><a href="#/library?original=1" data-r="mine">من قلمي</a><a href="#/search" data-r="search">البحث</a><a href="#/me" data-r="me">المفضلة</a><a href="#/admin" id="adminLink" hidden data-r="admin">الإدارة</a>
+  </nav>
+  <div class="tools">
+    <a class="ib" href="#/search" aria-label="بحث"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg></a>
+    <a class="ib" href="#/me" aria-label="المفضلة"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></a>
+    <a class="ib" href="#/account" id="acctBtn" aria-label="الحساب"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 20c.8-4 3.6-6 7-6s6 2 7 6"/></svg><i class="dot" id="acctDot" hidden></i></a>
+    <button class="ib" id="themeBtn" type="button" aria-label="تبديل الوضع الليلي والنهاري"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4 6.5 6.5 0 0 0 20 14.5z"/></svg></button>
+    <button class="ib burger" id="burger" type="button" aria-label="القائمة" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  </div>
+</header>
+<main id="app" tabindex="-1"><div class="boot"><img src="logo.jpg" alt="" width="84" height="84"></div></main>
+<footer class="foot" id="foot">
+  <div class="sea" aria-hidden="true"><img class="sea-photo" src="logo.jpg" alt=""><div class="sea-tint"></div><svg class="waves" viewBox="0 0 1440 320" preserveAspectRatio="none"><path class="w1" d="M0 200 C240 140 480 260 720 200 S1200 140 1440 210 V320 H0z"/><path class="w2" d="M0 240 C260 190 520 290 780 240 S1220 200 1440 250 V320 H0z"/></svg></div>
+  <div class="foot-in">
+    <img src="logo.jpg" alt="اغتراب" width="84" height="84">
+    <div class="f-title">اغتراب</div>
+    <p>كلامٌ مَنثورٌ وشِعرٌ مَرصوفٌ ومَوعِظةٌ بالِغةٌ ورسالةٌ بَليغة</p>
+    <nav class="f-links" aria-label="روابط">
+      <a href="https://www.instagram.com/eghtirab.1" target="_blank" rel="noopener">حساب الإنستغرام الرسمي</a>
+      <a href="https://t.me/eghtirab1" target="_blank" rel="noopener">قناة تيليغرام</a>
+      <a href="#/page/contact">التواصل</a><a href="#/page/privacy">الخصوصية</a><a href="#/page/rights">حقوق النشر</a>
+      <button type="button" id="installBtn" class="linkbtn" hidden>تثبيت التطبيق</button>
+    </nav>
+    <small class="copy">© اغتراب. النصوص المنسوبة لأصحابها تبقى لهم.</small>
+  </div>
+</footer>
+<div class="toast" id="toast" role="status"></div>
+<script src="vendor-supabase.js"></script>
+<script src="app.js"></script>
+</body></html>
