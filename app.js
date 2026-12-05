@@ -160,6 +160,7 @@ function viewLogin(){
   draw();
 }
 function viewRecover(){
+  if(!S.user){app.innerHTML=`<section class="sec page narrow"><p class="empty">الرابط غير صالح أو منتهٍ. اطلب رابطاً جديداً من صفحة الدخول.</p><p class="mini"><a class="btn gold" href="#/admin">صفحة الدخول</a></p></section>`;return}
   app.innerHTML=`<section class="sec page narrow"><div class="sec-h"><h1 class="h1">كلمة مرور جديدة</h1>${ornament()}</div><form class="rcard form" id="rf"><label>كلمة المرور الجديدة<input type="password" id="np" required minlength="8" dir="ltr" autocomplete="new-password"></label><button class="btn gold" type="submit">حفظ</button><p class="msg" id="msg" role="alert"></p></form></section>`;
   $('#rf').onsubmit=async e=>{e.preventDefault();const r=await sb.auth.updateUser({password:$('#np').value});if(r.error){$('#msg').textContent=r.error.message;return}toast('تم تغيير كلمة المرور');location.hash='#/admin'};
 }
@@ -240,8 +241,20 @@ $('#installBtn').onclick=async()=>{if(dp){dp.prompt();dp=null;$('#installBtn').h
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 /* boot */
 (async()=>{
-  sb.auth.onAuthStateChange(async ev=>{if(ev==='PASSWORD_RECOVERY'){await loadUser();location.hash='#/recover'}});
+  // Email links (recovery / invite) return tokens in the URL fragment. The hash router would swallow them, so handle them first.
+  let target='';const raw=location.href,tk=/[#&?]access_token=([^&#]+)/.exec(raw),rt=/[#&?]refresh_token=([^&#]+)/.exec(raw),ty=/[#&?]type=([a-z]+)/.exec(raw);
+  if(tk&&rt){
+    const r=await sb.auth.setSession({access_token:decodeURIComponent(tk[1]),refresh_token:decodeURIComponent(rt[1])});
+    history.replaceState(null,'',location.pathname+location.search);
+    target=(!r.error&&ty&&(ty[1]==='recovery'||ty[1]==='invite'))?'#/recover':'#/admin';
+    if(r.error)setTimeout(()=>toast('تعذّر التحقق من الرابط، اطلب رابطاً جديداً'),500);
+  }else if(/[#&?]error(_code)?=/.test(raw)){
+    history.replaceState(null,'',location.pathname+location.search);target='#/admin';
+    setTimeout(()=>toast('انتهت صلاحية الرابط أو استُخدم من قبل. اطلب رابطاً جديداً من «نسيت كلمة المرور».'),600);
+  }
   await Promise.all([loadMeta(),loadUser()]);
+  if(target&&location.hash!==target){location.hash=target;return}
+  if(target){await route();return}
   // handle Supabase email links (confirmation / recovery) that return tokens in the hash
   await route();
 })();
