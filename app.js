@@ -7,7 +7,7 @@ const $=(s,r=document)=>r.querySelector(s),$$=(s,r=document)=>[...r.querySelecto
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /* Arabic normalisation: same rules as the database function norm_ar */
 const norm=t=>(t||'').replace(/[\u064B-\u065F\u0670\u0640\u06D6-\u06ED]/g,'').replace(/[إأآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي').toLowerCase();
-const S={user:null,admin:false,favs:new Set(),worlds:[],topics:[],pickCfg:{mode:'auto',text_id:null}};
+const S={user:null,admin:false,worlds:[],topics:[],pickCfg:{mode:'auto',text_id:null}};
 const wName=s=>(S.worlds.find(w=>w.slug===s)||{}).name||s;
 const tName=s=>(S.topics.find(t=>t.slug===s)||{}).name||s;
 const COLS=['prose','poetry','wisdom','letter'];
@@ -23,43 +23,27 @@ addEventListener('scroll',()=>{nav.classList.toggle('top',scrollY<40&&isHome());
 const isHome=()=>(location.hash||'#/')==='#/'||location.hash==='#';
 const fmtDate=d=>new Date(d).toLocaleDateString('ar',{year:'numeric',month:'long',day:'numeric'});
 const textUrl=id=>location.origin+location.pathname+'#/read/'+id;
-const full=t=>`${t.body}\n\n— ${t.author||'غير معروف'}${t.source?' ('+t.source+')':''}\n${textUrl(t.id)}`;
+const full=t=>`${t.body}\n\n— ${t.author||'غير معروف'}${t.source?' ('+t.source+')':''}`;
 const tags=t=>`<span class="badge">${esc(wName(t.world))}</span>${t.is_original?'<span class="badge own">من قلمي</span>':''}${t.is_sample?'<span class="badge ph">نص تجريبي</span>':''}${t.status==='draft'?'<span class="badge ph">مسودة</span>':''}`;
 const lines=t=>t.body.split('\n').filter(l=>l.trim()).map(l=>`<span>${esc(l)}</span>`).join('');
 const FIELDS='id,world,title,body,author,source,topics,is_original,is_sample,status,published_at,image_url';
-const isFav=id=>S.favs.has(id);
-function actions(t){return `<div class="acts"><button class="act" data-a="copy" data-id="${t.id}" type="button">نسخ</button><button class="act${isFav(t.id)?' on':''}" data-a="fav" data-id="${t.id}" type="button" aria-pressed="${isFav(t.id)}">${isFav(t.id)?'محفوظ':'حفظ'}</button><button class="act" data-a="share" data-id="${t.id}" type="button">مشاركة</button></div>`}
+function actions(t){return `<div class="acts"><button class="act" data-a="copy" data-id="${t.id}" type="button">نسخ</button></div>`}
 const cache=new Map();const remember=a=>a.forEach(t=>cache.set(t.id,t));
 function card(t,cls=''){return `<article class="rcard ${cls}" data-w="${esc(t.world)}"><div>${tags(t)}</div>${t.title&&t.is_original?`<h3 class="ct">${esc(t.title)}</h3>`:''}<a class="q-text${t.world==='poetry'?' verse':''}" href="#/read/${t.id}">${t.body.length>260?esc(t.body.slice(0,240).trim())+'…':lines(t)}</a><div class="q-meta">${esc(t.author||'')}<small>${esc(t.source||'')}</small></div>${actions(t)}</article>`}
 /* ---------- actions ---------- */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id;const t=cache.get(id);const a=b.dataset.a;
   if(a==='copy'&&t){try{await navigator.clipboard.writeText(full(t))}catch(_){const x=document.createElement('textarea');x.value=full(t);document.body.appendChild(x);x.select();document.execCommand('copy');x.remove()}b.classList.add('pop');toast('تم نسخ النص مع نسبته');setTimeout(()=>b.classList.remove('pop'),600)}
-  if(a==='share'&&t){if(navigator.share){navigator.share({title:'اغتراب',text:t.body+'\n— '+(t.author||''),url:textUrl(t.id)}).catch(()=>{})}else{try{await navigator.clipboard.writeText(full(t));toast('نُسخ النص ورابطه للمشاركة')}catch(_){toast('تعذّرت المشاركة')}}}
-  if(a==='fav')toggleFav(id,b);
 });
-async function toggleFav(id,b){
-  if(!S.user){toast('سجّل الدخول لحفظ النصوص في مفضلتك');location.hash='#/account?next='+encodeURIComponent(location.hash);return}
-  const on=S.favs.has(id);
-  const r=on?await sb.from('favorites').delete().eq('text_id',id).eq('user_id',S.user.id):await sb.from('favorites').insert({text_id:id,user_id:S.user.id});
-  if(r.error){toast('تعذّر الحفظ: '+r.error.message);return}
-  on?S.favs.delete(id):S.favs.add(id);
-  $$(`[data-a=fav][data-id="${id}"]`).forEach(x=>{x.classList.toggle('on',!on);x.textContent=!on?'محفوظ':'حفظ';x.setAttribute('aria-pressed',!on)});
-  toast(!on?'حُفظ في مفضلتك':'أُزيل من المفضلة');
-  if(location.hash.startsWith('#/me')&&on)route();
-}
 /* ---------- data ---------- */
 async function loadMeta(){
   const [w,t,s]=await Promise.all([sb.from('worlds').select('*').order('sort'),sb.from('topics').select('*').order('sort'),sb.from('settings').select('*').eq('key','daily_pick').maybeSingle()]);
   S.worlds=w.data||[];S.topics=t.data||[];if(s.data)S.pickCfg=s.data.value;
 }
 async function loadUser(){
-  const {data}=await sb.auth.getSession();S.user=data.session?data.session.user:null;S.admin=false;S.favs=new Set();
-  if(S.user){
-    const [f,a]=await Promise.all([sb.from('favorites').select('text_id').eq('user_id',S.user.id),sb.rpc('is_admin')]);
-    S.favs=new Set((f.data||[]).map(x=>x.text_id));S.admin=a.data===true;
-  }
-  $('#adminLink').hidden=!S.admin;$('#acctDot').hidden=!S.user;
+  const {data}=await sb.auth.getSession();S.user=data.session?data.session.user:null;S.admin=false;
+  if(S.user){const a=await sb.rpc('is_admin');S.admin=a.data===true}
+  $('#adminLink').hidden=!S.admin;
 }
 async function dailyPick(){
   const c=S.pickCfg||{};
@@ -158,50 +142,39 @@ async function viewRead(id){
   ${(more.data||[]).length?`<h2 class="h2">من الباب نفسه</h2><div class="mag">${more.data.map(x=>card(x)).join('')}</div>`:''}</article>`;
   window.scrollTo(0,0);
 }
-async function viewFavs(){
-  if(!S.user){app.innerHTML=`<section class="sec page"><div class="sec-h"><h1 class="h1">مفضلتي</h1>${ornament()}</div><p class="empty">سجّل الدخول لترى نصوصك المحفوظة على كل أجهزتك.</p><p style="text-align:center"><a class="btn gold" href="#/account?next=%23%2Fme">تسجيل الدخول</a></p></section>`;return}
-  app.innerHTML=`<section class="sec page"><div class="sec-h"><h1 class="h1">مفضلتي</h1>${ornament()}</div><div class="results" id="res">${loading()}</div></section>`;
-  const f=await sb.from('favorites').select('created_at,texts(*)').eq('user_id',S.user.id).order('created_at',{ascending:false});
-  const rows=(f.data||[]).map(x=>x.texts).filter(Boolean);remember(rows);
-  $('#res').innerHTML=rows.length?rows.map(t=>card(t)).join(''):'<p class="empty">لا نصوص محفوظة بعد. اضغط «حفظ» تحت أي نص.</p>';
-}
-function viewAccount(p){
-  const next=p.get('next')||'#/me';
-  if(S.user){app.innerHTML=`<section class="sec page narrow"><div class="sec-h"><h1 class="h1">حسابي</h1>${ornament()}</div><div class="rcard"><p>مسجَّل بالبريد:<br><b dir="ltr">${esc(S.user.email)}</b></p>${S.admin?'<p><a class="btn gold" href="#/admin">لوحة الإدارة</a></p>':''}<p><a class="btn ghost-d" href="#/me">مفضلتي</a> <button class="btn ghost-d" id="out" type="button">تسجيل الخروج</button></p></div></section>`;
-    $('#out').onclick=async()=>{await sb.auth.signOut();await loadUser();toast('تم تسجيل الخروج');location.hash='#/'};return}
+function viewLogin(){
   let mode='in';
-  const draw=()=>{app.innerHTML=`<section class="sec page narrow"><div class="sec-h"><h1 class="h1">${mode==='in'?'تسجيل الدخول':mode==='up'?'إنشاء حساب':'استعادة الحساب'}</h1>${ornament()}</div>
+  const draw=()=>{app.innerHTML=`<section class="sec page narrow"><div class="sec-h"><h1 class="h1">${mode==='in'?'دخول الإدارة':'استعادة كلمة المرور'}</h1>${ornament()}</div>
   <form class="rcard form" id="af"><label>البريد الإلكتروني<input type="email" id="em" required autocomplete="email" dir="ltr"></label>
-  ${mode!=='reset'?`<label>كلمة المرور<input type="password" id="pw" required minlength="8" autocomplete="${mode==='in'?'current-password':'new-password'}" dir="ltr"></label>`:''}
-  <button class="btn gold" type="submit">${mode==='in'?'دخول':mode==='up'?'إنشاء الحساب':'أرسل رابط الاستعادة'}</button><p class="msg" id="msg" role="alert"></p>
-  <p class="mini">${mode==='in'?'<a href="#" data-m="up">ليس لديك حساب؟ أنشئ حساباً</a> · <a href="#" data-m="reset">نسيت كلمة المرور</a>':'<a href="#" data-m="in">لديك حساب؟ سجّل الدخول</a>'}</p></form>
-  <p class="note">لا حاجة للحساب لتصفح المكتبة والقراءة والنسخ. الحساب لحفظ المفضلة على كل أجهزتك.</p></section>`;
+  ${mode==='in'?`<label>كلمة المرور<input type="password" id="pw" required minlength="8" autocomplete="current-password" dir="ltr"></label>`:''}
+  <button class="btn gold" type="submit">${mode==='in'?'دخول':'أرسل رابط الاستعادة'}</button><p class="msg" id="msg" role="alert"></p>
+  <p class="mini">${mode==='in'?'<a href="#" data-m="reset">نسيت كلمة المرور</a>':'<a href="#" data-m="in">العودة لتسجيل الدخول</a>'}</p></form>
+  <p class="note">هذه الصفحة لمدير المكتبة فقط.</p></section>`;
     $$('[data-m]').forEach(a=>a.onclick=e=>{e.preventDefault();mode=a.dataset.m;draw()});
     $('#af').onsubmit=async e=>{e.preventDefault();const em=$('#em').value.trim(),pw=($('#pw')||{}).value,msg=$('#msg');msg.textContent='…';
-      let r;
-      if(mode==='in')r=await sb.auth.signInWithPassword({email:em,password:pw});
-      else if(mode==='up')r=await sb.auth.signUp({email:em,password:pw,options:{emailRedirectTo:location.origin+location.pathname}});
-      else{r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname+'#/recover'});if(!r.error){msg.textContent='إن كان البريد مسجلاً فسيصلك رابط الاستعادة.';return}}
-      if(r.error){msg.textContent=r.error.message.includes('Invalid login')?'البريد أو كلمة المرور غير صحيحة':r.error.message.includes('already')?'هذا البريد مسجَّل. سجّل الدخول':r.error.message;return}
-      if(mode==='up'&&!r.data.session){msg.textContent='أُنشئ الحساب. افتح رسالة التأكيد في بريدك ثم سجّل الدخول.';return}
-      await loadUser();toast('أهلاً بك');location.hash=next.startsWith('#')?next:'#/me'}};
+      if(mode==='reset'){const r=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname+'#/recover'});msg.textContent=r.error?r.error.message:'إن كان البريد مسجلاً فسيصلك رابط الاستعادة.';return}
+      const r=await sb.auth.signInWithPassword({email:em,password:pw});
+      if(r.error){msg.textContent=r.error.message.includes('Invalid login')?'البريد أو كلمة المرور غير صحيحة':r.error.message;return}
+      await loadUser();if(!S.admin){await sb.auth.signOut();await loadUser();msg.textContent='هذا الحساب ليس حساب المدير.';return}
+      toast('أهلاً بك');route()}};
   draw();
 }
 function viewRecover(){
   app.innerHTML=`<section class="sec page narrow"><div class="sec-h"><h1 class="h1">كلمة مرور جديدة</h1>${ornament()}</div><form class="rcard form" id="rf"><label>كلمة المرور الجديدة<input type="password" id="np" required minlength="8" dir="ltr" autocomplete="new-password"></label><button class="btn gold" type="submit">حفظ</button><p class="msg" id="msg" role="alert"></p></form></section>`;
-  $('#rf').onsubmit=async e=>{e.preventDefault();const r=await sb.auth.updateUser({password:$('#np').value});if(r.error){$('#msg').textContent=r.error.message;return}toast('تم تغيير كلمة المرور');location.hash='#/me'};
+  $('#rf').onsubmit=async e=>{e.preventDefault();const r=await sb.auth.updateUser({password:$('#np').value});if(r.error){$('#msg').textContent=r.error.message;return}toast('تم تغيير كلمة المرور');location.hash='#/admin'};
 }
-const PAGES={contact:['التواصل','للتواصل مع اغتراب راسلنا عبر حساب الإنستغرام الرسمي أو قناة تيليغرام الموجودين أسفل الصفحة.'],privacy:['سياسة الخصوصية','تصفح المكتبة وقراءتها ونسخها لا يتطلب حساباً. عند إنشاء حساب نحفظ بريدك الإلكتروني ومفضلتك فقط، ولا نشاركها مع أحد ولا يراها غيرك. يمكنك طلب حذف حسابك في أي وقت بالتواصل معنا.'],rights:['حقوق النشر','تُنسب النصوص إلى أصحابها مع ذكر المصدر ما أمكن، ويُعلَّم المشكوك فيه. النصوص الموسومة «من قلمي» ملك لصاحب اغتراب. لأصحاب الحقوق طلب التصحيح أو الإزالة بالتواصل معنا.']};
+const PAGES={contact:['التواصل','للتواصل مع اغتراب راسلنا عبر حساب الإنستغرام الرسمي أو قناة تيليغرام الموجودين أسفل الصفحة.'],privacy:['سياسة الخصوصية','تصفح المكتبة وقراءتها ونسخها لا يتطلب حساباً، ولا نجمع أي بيانات شخصية عن الزوار ولا نطلب منهم تسجيلاً.'],rights:['حقوق النشر','تُنسب النصوص إلى أصحابها مع ذكر المصدر ما أمكن، ويُعلَّم المشكوك فيه. النصوص الموسومة «من قلمي» ملك لصاحب اغتراب. لأصحاب الحقوق طلب التصحيح أو الإزالة بالتواصل معنا.']};
 function viewPage(k){const p=PAGES[k]||['','الصفحة غير موجودة'];app.innerHTML=`<section class="sec page narrow"><div class="sec-h"><h1 class="h1">${p[0]}</h1>${ornament()}</div><div class="rcard"><p class="prose">${p[1]}</p>${k==='contact'?`<p><a class="btn gold" href="${IG}" target="_blank" rel="noopener">إنستغرام</a> <a class="btn ghost-d" href="https://t.me/eghtirab1" target="_blank" rel="noopener">تيليغرام</a></p>`:''}</div></section>`}
 /* ---------- admin ---------- */
 async function viewAdmin(p){
-  if(!S.user){location.hash='#/account?next=%23%2Fadmin';return}
-  if(!S.admin){app.innerHTML=`<section class="sec page narrow"><p class="empty">هذه الصفحة لمالك المنصة فقط.</p></section>`;return}
+  if(!S.user){viewLogin();return}
+  if(!S.admin){app.innerHTML=`<section class="sec page narrow"><p class="empty">هذه الصفحة لمدير المكتبة فقط.</p><p class="mini"><button class="btn ghost-d" id="out" type="button">تسجيل الخروج</button></p></section>`;$('#out').onclick=async()=>{await sb.auth.signOut();await loadUser();location.hash='#/'};return}
   const editId=p.get('edit'),isNew=p.get('new')==='1';
   if(editId||isNew)return adminForm(editId);
   app.innerHTML=`<section class="sec page"><div class="sec-h"><h1 class="h1">لوحة الإدارة</h1>${ornament()}</div>
-  <div class="adm-bar"><a class="btn gold" href="#/admin?new=1">+ نص جديد</a><button class="btn ghost-d" id="bk" type="button">نسخة احتياطية (JSON)</button><input id="aq" type="search" placeholder="بحث في النصوص…" aria-label="بحث"><select id="as"><option value="">كل الحالات</option><option value="published">منشور</option><option value="draft">مسودة</option></select></div>
+  <div class="adm-bar"><a class="btn gold" href="#/admin?new=1">+ نص جديد</a><button class="btn ghost-d" id="bk" type="button">نسخة احتياطية (JSON)</button><button class="btn ghost-d" id="lo" type="button">خروج</button><input id="aq" type="search" placeholder="بحث في النصوص…" aria-label="بحث"><select id="as"><option value="">كل الحالات</option><option value="published">منشور</option><option value="draft">مسودة</option></select></div>
   <div class="rcard pickcfg" id="pc"></div><div id="al">${loading()}</div></section>`;
+  $('#lo').onclick=async()=>{await sb.auth.signOut();await loadUser();location.hash='#/'};
   $('#bk').onclick=async()=>{const [t,w,tp,st]=await Promise.all([sb.from('texts').select('*'),sb.from('worlds').select('*'),sb.from('topics').select('*'),sb.from('settings').select('*')]);
     const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),texts:t.data,worlds:w.data,topics:tp.data,settings:st.data},null,1)],{type:'application/json'});
     const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='eghtirab-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('تم تنزيل النسخة الاحتياطية')};
@@ -255,7 +228,7 @@ async function route(){
   app.classList.remove('in');
   try{
     if(r==='home')await viewHome();else if(r==='library')await viewLibrary(p);else if(r==='search')await viewSearch(p);else if(r==='read')await viewRead(parts[1]);
-    else if(r==='me')await viewFavs();else if(r==='account')viewAccount(p);else if(r==='admin')await viewAdmin(p);else if(r==='recover')viewRecover();else if(r==='page')viewPage(parts[1]);else await viewHome();
+    else if(r==='me'||r==='account')location.hash='#/admin';else if(r==='admin')await viewAdmin(p);else if(r==='recover')viewRecover();else if(r==='page')viewPage(parts[1]);else await viewHome();
   }catch(e){app.innerHTML=`<section class="sec page"><p class="empty">حدث خطأ: ${esc(e.message||e)}</p><p style="text-align:center"><a class="btn gold" href="#/">الرئيسية</a></p></section>`}
   if(r!=='home'&&r!=='read')scrollTo(0,0);
   app.classList.add('in');watch();

@@ -1,4 +1,4 @@
-const V='eg-v1';
+const V='eg-v2';
 const A=['./','index.html','base.css','app.css','app.js','fonts.css','logo.jpg','vendor-supabase.js','manifest.webmanifest','fonts-Amiri-400.ttf','fonts-ArefRuqaa-700.ttf','fonts-Tajawal-500.ttf'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(A)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
