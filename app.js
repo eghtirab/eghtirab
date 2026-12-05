@@ -75,7 +75,11 @@ async function query({q='',world='',topic='',original=false,author='',limit=24,f
   if(world)r=r.eq('world',world);if(topic)r=r.contains('topics',[topic]);if(original)r=r.eq('is_original',true);
   if(author)r=r.eq('author',author);
   const n=norm(q.trim()).replace(/[%_\\,()]/g,' ').replace(/\s+/g,' ').trim();
-  if(n)r=r.ilike('search_text','%'+n.split(' ').join('%')+'%');
+  if(n){const pat='%'+n.split(' ').join('%')+'%';
+    const tm=S.topics.filter(t=>norm(t.name).includes(n)||n.includes(norm(t.name))).map(t=>t.slug);
+    const wm=S.worlds.filter(w=>norm(w.name).includes(n)||n.includes(norm(w.name))).map(w=>w.slug);
+    const ors=['search_text.ilike.'+pat.replace(/[,()]/g,' ')];tm.forEach(s=>ors.push('topics.cs.{'+s+'}'));wm.forEach(s=>ors.push('world.eq.'+s));
+    r=r.or(ors.join(','));}
   const x=await r.range(from,from+limit-1);if(x.error)throw x.error;remember(x.data);return {rows:x.data,count:x.count};
 }
 /* ---------- views ---------- */
@@ -196,8 +200,11 @@ async function viewAdmin(p){
   const editId=p.get('edit'),isNew=p.get('new')==='1';
   if(editId||isNew)return adminForm(editId);
   app.innerHTML=`<section class="sec page"><div class="sec-h"><h1 class="h1">لوحة الإدارة</h1>${ornament()}</div>
-  <div class="adm-bar"><a class="btn gold" href="#/admin?new=1">+ نص جديد</a><input id="aq" type="search" placeholder="بحث في النصوص…" aria-label="بحث"><select id="as"><option value="">كل الحالات</option><option value="published">منشور</option><option value="draft">مسودة</option></select></div>
+  <div class="adm-bar"><a class="btn gold" href="#/admin?new=1">+ نص جديد</a><button class="btn ghost-d" id="bk" type="button">نسخة احتياطية (JSON)</button><input id="aq" type="search" placeholder="بحث في النصوص…" aria-label="بحث"><select id="as"><option value="">كل الحالات</option><option value="published">منشور</option><option value="draft">مسودة</option></select></div>
   <div class="rcard pickcfg" id="pc"></div><div id="al">${loading()}</div></section>`;
+  $('#bk').onclick=async()=>{const [t,w,tp,st]=await Promise.all([sb.from('texts').select('*'),sb.from('worlds').select('*'),sb.from('topics').select('*'),sb.from('settings').select('*')]);
+    const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),texts:t.data,worlds:w.data,topics:tp.data,settings:st.data},null,1)],{type:'application/json'});
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='eghtirab-backup-'+new Date().toISOString().slice(0,10)+'.json';a.click();toast('تم تنزيل النسخة الاحتياطية')};
   const drawPick=()=>{const c=S.pickCfg;$('#pc').innerHTML=`<b>مختارة اليوم:</b> ${c.mode==='manual'&&c.text_id?'يدوي (نص محدد). <button class="act" id="auto" type="button">العودة للتلقائي</button>':'تلقائي (يتغير كل يوم). لتثبيت نص اضغط «اجعلها مختارة اليوم» بجانبه.'}`;const b=$('#auto');if(b)b.onclick=async()=>{await setPick({mode:'auto',text_id:null});drawPick();toast('أصبح الاختيار تلقائياً')}};
   const setPick=async v=>{const r=await sb.from('settings').upsert({key:'daily_pick',value:v});if(r.error){toast(r.error.message);return false}S.pickCfg=v;return true};
   drawPick();
