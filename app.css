@@ -42,3 +42,9 @@
 .tw sup{font-size:.5em;opacity:.6;margin-inline-start:2px}
 .note{font-size:.9rem;color:var(--mut);text-align:center}.prose{font-family:var(--f-text);font-size:1.25rem}
 @media(min-width:760px){.menu{display:flex}.burger{display:none}}
+.rcard.wimg{display:flex;gap:14px;align-items:flex-start}
+.rcard .q-img{width:92px;height:92px;object-fit:cover;border-radius:calc(var(--r)*.7);flex:none;margin:0}
+.rcard .q-main{flex:1;min-width:0}
+.door-row{display:flex;gap:8px;align-items:center;margin:8px 0;flex-wrap:wrap}
+.door-row input{flex:1;min-width:140px}
+.doorscfg{margin:14px 0}

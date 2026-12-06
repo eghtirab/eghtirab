@@ -29,7 +29,7 @@ const lines=t=>t.body.split('\n').filter(l=>l.trim()).map(l=>`<span>${esc(l)}</s
 const FIELDS='id,world,title,body,author,source,topics,is_original,is_sample,status,published_at,image_url';
 function actions(t){return `<div class="acts"><button class="act" data-a="copy" data-id="${t.id}" type="button">نسخ</button></div>`}
 const cache=new Map();const remember=a=>a.forEach(t=>cache.set(t.id,t));
-function card(t,cls=''){return `<article class="rcard ${cls}" data-w="${esc(t.world)}"><div>${tags(t)}</div>${t.title&&t.is_original?`<h3 class="ct">${esc(t.title)}</h3>`:''}<a class="q-text${t.world==='poetry'?' verse':''}" href="#/read/${t.id}">${t.body.length>260?esc(t.body.slice(0,240).trim())+'…':lines(t)}</a><div class="q-meta">${esc(t.author||'')}<small>${esc(t.source||'')}</small></div>${actions(t)}</article>`}
+function card(t,cls=''){return `<article class="rcard ${cls}${t.image_url?' wimg':''}" data-w="${esc(t.world)}">${t.image_url?`<img class="q-img" src="${esc(t.image_url)}" alt="" loading="lazy">`:''}<div class="q-main"><div>${tags(t)}</div>${t.title&&t.is_original?`<h3 class="ct">${esc(t.title)}</h3>`:''}<a class="q-text${t.world==='poetry'?' verse':''}" href="#/read/${t.id}">${t.body.length>260?esc(t.body.slice(0,240).trim())+'…':lines(t)}</a><div class="q-meta">${esc(t.author||'')}<small>${esc(t.source||'')}</small></div>${actions(t)}</div></article>`}
 /* ---------- actions ---------- */
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-a]');if(!b)return;const id=b.dataset.id;const t=cache.get(id);const a=b.dataset.a;
@@ -174,7 +174,7 @@ async function viewAdmin(p){
   if(editId||isNew)return adminForm(editId);
   app.innerHTML=`<section class="sec page"><div class="sec-h"><h1 class="h1">لوحة الإدارة</h1>${ornament()}</div>
   <div class="adm-bar"><a class="btn gold" href="#/admin?new=1">+ نص جديد</a><button class="btn ghost-d" id="bk" type="button">نسخة احتياطية (JSON)</button><button class="btn ghost-d" id="lo" type="button">خروج</button><input id="aq" type="search" placeholder="بحث في النصوص…" aria-label="بحث"><select id="as"><option value="">كل الحالات</option><option value="published">منشور</option><option value="draft">مسودة</option></select></div>
-  <div class="rcard pickcfg" id="pc"></div><div id="al">${loading()}</div></section>`;
+  <div class="rcard pickcfg" id="pc"></div><div class="rcard doorscfg" id="dc"></div><div id="al">${loading()}</div></section>`;
   $('#lo').onclick=async()=>{await sb.auth.signOut();await loadUser();location.hash='#/'};
   $('#bk').onclick=async()=>{const [t,w,tp,st]=await Promise.all([sb.from('texts').select('*'),sb.from('worlds').select('*'),sb.from('topics').select('*'),sb.from('settings').select('*')]);
     const blob=new Blob([JSON.stringify({exported_at:new Date().toISOString(),texts:t.data,worlds:w.data,topics:tp.data,settings:st.data},null,1)],{type:'application/json'});
@@ -182,6 +182,12 @@ async function viewAdmin(p){
   const drawPick=()=>{const c=S.pickCfg;$('#pc').innerHTML=`<b>مختارة اليوم:</b> ${c.mode==='manual'&&c.text_id?'يدوي (نص محدد). <button class="act" id="auto" type="button">العودة للتلقائي</button>':'تلقائي (يتغير كل يوم). لتثبيت نص اضغط «اجعلها مختارة اليوم» بجانبه.'}`;const b=$('#auto');if(b)b.onclick=async()=>{await setPick({mode:'auto',text_id:null});drawPick();toast('أصبح الاختيار تلقائياً')}};
   const setPick=async v=>{const r=await sb.from('settings').upsert({key:'daily_pick',value:v});if(r.error){toast(r.error.message);return false}S.pickCfg=v;return true};
   drawPick();
+  const refreshWorlds=async()=>{const w=await sb.from('worlds').select('*').order('sort');S.worlds=w.data||[]};
+  const drawDoors=()=>{$('#dc').innerHTML=`<b>الأبواب:</b> تعديل الأسماء والأوصاف، أو إضافة باب جديد. لا يمكن حذف باب فيه نصوص.${S.worlds.map(w=>`<div class="door-row"><input type="text" class="dn" value="${esc(w.name)}" aria-label="اسم الباب"><input type="text" class="db" value="${esc(w.blurb)}" aria-label="وصف الباب"><button class="act" data-save="${w.slug}" type="button">حفظ</button><button class="act danger" data-rm="${w.slug}" type="button">حذف</button></div>`).join('')}<div class="door-row"><input type="text" id="wn" placeholder="اسم باب جديد" aria-label="اسم باب جديد"><input type="text" id="wb" placeholder="وصف قصير" aria-label="وصف الباب"><button class="act" id="wadd" type="button">إضافة باب</button></div>`;
+    $$('[data-save]').forEach(b=>b.onclick=async()=>{const row=b.closest('.door-row');const r=await sb.from('worlds').update({name:row.querySelector('.dn').value.trim(),blurb:row.querySelector('.db').value.trim()}).eq('slug',b.dataset.save);if(r.error){toast(r.error.message);return}await refreshWorlds();drawDoors();toast('حُفظ الباب')});
+    $$('[data-rm]').forEach(b=>b.onclick=async()=>{const c=await sb.from('texts').select('id',{count:'exact',head:true}).eq('world',b.dataset.rm);if(c.count){toast('انقل نصوص هذا الباب إلى باب آخر أولاً ('+c.count+' نص)');return}if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='تأكيد الحذف';setTimeout(()=>{b.dataset.s='';b.textContent='حذف'},3500);return}const r=await sb.from('worlds').delete().eq('slug',b.dataset.rm);if(r.error){toast(r.error.message);return}await refreshWorlds();drawDoors();toast('حُذف الباب')});
+    $('#wadd').onclick=async()=>{const n=$('#wn').value.trim();if(!n){toast('اكتب اسم الباب أولاً');return}const sort=Math.max(0,...S.worlds.map(w=>w.sort))+1;const r=await sb.from('worlds').insert({slug:'w'+Date.now().toString(36),name:n,blurb:$('#wb').value.trim(),sort});if(r.error){toast(r.error.message);return}await refreshWorlds();drawDoors();toast('أُضيف الباب')}};
+  drawDoors();
   let tm;const load=async()=>{const q=norm($('#aq').value.trim()).replace(/[%_\\,()]/g,' ').trim(),st=$('#as').value;
     let r=sb.from('texts').select(FIELDS).order('published_at',{ascending:false}).limit(100);if(st)r=r.eq('status',st);if(q)r=r.ilike('search_text','%'+q.split(/\s+/).join('%')+'%');
     const x=await r.limit(100);if(x.error){$('#al').innerHTML=`<p class="empty">${esc(x.error.message)}</p>`;return}remember(x.data);
