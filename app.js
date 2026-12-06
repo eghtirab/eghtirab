@@ -14,9 +14,7 @@ const COLS=['prose','poetry','wisdom','letter'];
 /* ---------- helpers ---------- */
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('show'),2000)};
 const store={get(k,d){try{return JSON.parse(localStorage.getItem('eg_'+k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem('eg_'+k,JSON.stringify(v))}catch(e){}}};
-function setTheme(t){document.documentElement.dataset.theme=t;store.set('theme',t);$('meta[name=theme-color]').content=t==='night'?'#081C2B':'#F5F0E6'}
-setTheme(store.get('theme',matchMedia('(prefers-color-scheme: light)').matches?'day':'night'));
-$('#themeBtn').onclick=()=>setTheme(document.documentElement.dataset.theme==='night'?'day':'night');
+document.documentElement.dataset.theme='night';
 const nav=$('#nav');
 $('#burger').onclick=e=>{const o=nav.classList.toggle('open');e.currentTarget.setAttribute('aria-expanded',o)};
 addEventListener('scroll',()=>{nav.classList.toggle('top',scrollY<40&&isHome());nav.classList.toggle('shrunk',scrollY>40);const p=$('.hero-photo');if(p&&scrollY<innerHeight)p.style.transform=`scale(1.08) translateY(${scrollY*.1}px)`},{passive:true});
